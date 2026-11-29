@@ -1,4 +1,5 @@
 const express = require('express');
+const axios = require('axios');
 let books = require("./booksdb.js");
 let isValid = require("./auth_users.js").isValid;
 let users = require("./auth_users.js").users;
@@ -17,7 +18,7 @@ public_users.post("/register", (req, res) => {
   return res.status(200).json({ message: "Customer successfully registered. Now you can login" });
 });
 
-// Task 1 & 10: Get the book list available in the shop (async/await with Promise)
+// Task 1: Get the book list available in the shop
 public_users.get('/', async function (req, res) {
   try {
     const allBooks = await new Promise((resolve) => resolve(books));
@@ -27,7 +28,7 @@ public_users.get('/', async function (req, res) {
   }
 });
 
-// Task 2 & 11: Get book details based on ISBN (Promise)
+// Task 2: Get book details based on ISBN
 public_users.get('/isbn/:isbn', function (req, res) {
   const isbn = req.params.isbn;
   new Promise((resolve, reject) => {
@@ -41,7 +42,7 @@ public_users.get('/isbn/:isbn', function (req, res) {
     .catch((err) => res.status(err.status || 500).json({ message: err.message }));
 });
 
-// Task 3 & 12: Get book details based on author (async/await with Promise)
+// Task 3: Get book details based on author
 public_users.get('/author/:author', async function (req, res) {
   const author = req.params.author;
   try {
@@ -63,7 +64,7 @@ public_users.get('/author/:author', async function (req, res) {
   }
 });
 
-// Task 4 & 13: Get all books based on title (async/await with Promise)
+// Task 4: Get all books based on title
 public_users.get('/title/:title', async function (req, res) {
   const title = req.params.title;
   try {
@@ -94,4 +95,48 @@ public_users.get('/review/:isbn', function (req, res) {
   return res.status(404).json({ message: `Book with ISBN ${isbn} not found` });
 });
 
+// Task 10: Get the list of books available in the shop using async/await with Axios
+const getAllBooks = async (baseUrl = 'http://localhost:5000') => {
+  try {
+    const response = await axios.get(`${baseUrl}/`);
+    return response.data;
+  } catch (error) {
+    throw new Error(`Error fetching all books: ${error.message}`);
+  }
+};
+
+// Task 11: Get book details based on ISBN using Promise callbacks with Axios
+const getBookByISBN = (isbn, baseUrl = 'http://localhost:5000') => {
+  return axios
+    .get(`${baseUrl}/isbn/${encodeURIComponent(isbn)}`)
+    .then((response) => response.data)
+    .catch((error) => {
+      throw new Error(`Error fetching book by ISBN ${isbn}: ${error.message}`);
+    });
+};
+
+// Task 12: Get book details based on Author using async/await with Axios
+const getBooksByAuthor = async (author, baseUrl = 'http://localhost:5000') => {
+  try {
+    const response = await axios.get(`${baseUrl}/author/${encodeURIComponent(author)}`);
+    return response.data;
+  } catch (error) {
+    throw new Error(`Error fetching books by author ${author}: ${error.message}`);
+  }
+};
+
+// Task 13: Get book details based on Title using async/await with Axios
+const getBooksByTitle = async (title, baseUrl = 'http://localhost:5000') => {
+  try {
+    const response = await axios.get(`${baseUrl}/title/${encodeURIComponent(title)}`);
+    return response.data;
+  } catch (error) {
+    throw new Error(`Error fetching books by title ${title}: ${error.message}`);
+  }
+};
+
 module.exports.general = public_users;
+module.exports.getAllBooks = getAllBooks;
+module.exports.getBookByISBN = getBookByISBN;
+module.exports.getBooksByAuthor = getBooksByAuthor;
+module.exports.getBooksByTitle = getBooksByTitle;
