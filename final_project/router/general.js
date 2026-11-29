@@ -4,40 +4,94 @@ let isValid = require("./auth_users.js").isValid;
 let users = require("./auth_users.js").users;
 const public_users = express.Router();
 
-
-public_users.post("/register", (req,res) => {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+// Register a new user
+public_users.post("/register", (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ message: "Username and password are required" });
+  }
+  if (!isValid(username)) {
+    return res.status(409).json({ message: "Customer already exists!" });
+  }
+  users.push({ username, password });
+  return res.status(200).json({ message: "Customer successfully registered. Now you can login" });
 });
 
-// Get the book list available in the shop
-public_users.get('/',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+// Task 1 & 10: Get the book list available in the shop (async/await with Promise)
+public_users.get('/', async function (req, res) {
+  try {
+    const allBooks = await new Promise((resolve) => resolve(books));
+    return res.status(200).send(JSON.stringify(allBooks, null, 4));
+  } catch (err) {
+    return res.status(500).json({ message: "Error retrieving books" });
+  }
 });
 
-// Get book details based on ISBN
-public_users.get('/isbn/:isbn',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
- });
-  
-// Get book details based on author
-public_users.get('/author/:author',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+// Task 2 & 11: Get book details based on ISBN (Promise)
+public_users.get('/isbn/:isbn', function (req, res) {
+  const isbn = req.params.isbn;
+  new Promise((resolve, reject) => {
+    if (books[isbn]) {
+      resolve(books[isbn]);
+    } else {
+      reject({ status: 404, message: `Book with ISBN ${isbn} not found` });
+    }
+  })
+    .then((book) => res.status(200).send(JSON.stringify(book, null, 4)))
+    .catch((err) => res.status(err.status || 500).json({ message: err.message }));
 });
 
-// Get all books based on title
-public_users.get('/title/:title',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+// Task 3 & 12: Get book details based on author (async/await with Promise)
+public_users.get('/author/:author', async function (req, res) {
+  const author = req.params.author;
+  try {
+    const booksByAuthor = await new Promise((resolve) => {
+      const matched = [];
+      for (const isbn of Object.keys(books)) {
+        if (books[isbn].author.toLowerCase() === author.toLowerCase()) {
+          matched.push({ isbn, title: books[isbn].title, reviews: books[isbn].reviews });
+        }
+      }
+      resolve(matched);
+    });
+    if (booksByAuthor.length > 0) {
+      return res.status(200).send(JSON.stringify({ booksbyauthor: booksByAuthor }, null, 4));
+    }
+    return res.status(404).json({ message: `No books found by author ${author}` });
+  } catch (err) {
+    return res.status(500).json({ message: "Error retrieving books by author" });
+  }
 });
 
-//  Get book review
-public_users.get('/review/:isbn',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+// Task 4 & 13: Get all books based on title (async/await with Promise)
+public_users.get('/title/:title', async function (req, res) {
+  const title = req.params.title;
+  try {
+    const booksByTitle = await new Promise((resolve) => {
+      const matched = [];
+      for (const isbn of Object.keys(books)) {
+        if (books[isbn].title.toLowerCase() === title.toLowerCase()) {
+          matched.push({ isbn, author: books[isbn].author, reviews: books[isbn].reviews });
+        }
+      }
+      resolve(matched);
+    });
+    if (booksByTitle.length > 0) {
+      return res.status(200).send(JSON.stringify({ booksbytitle: booksByTitle }, null, 4));
+    }
+    return res.status(404).json({ message: `No books found with title ${title}` });
+  } catch (err) {
+    return res.status(500).json({ message: "Error retrieving books by title" });
+  }
+});
+
+// Task 5: Get book review
+public_users.get('/review/:isbn', function (req, res) {
+  const isbn = req.params.isbn;
+  if (books[isbn]) {
+    return res.status(200).send(JSON.stringify(books[isbn].reviews, null, 4));
+  }
+  return res.status(404).json({ message: `Book with ISBN ${isbn} not found` });
 });
 
 module.exports.general = public_users;
